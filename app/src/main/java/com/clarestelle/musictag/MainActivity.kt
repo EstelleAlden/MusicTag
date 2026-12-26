@@ -1040,7 +1040,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }.awaitAll()
             }
-            status.text = "批次完成 成功 ${okCount.get()}/$total，歌詞在 Download/${lyricsDir()} "
+            status.text = "批次完成 成功 ${okCount.get()}/$total，歌詞與歌曲同資料夾 "
         }
     }
 
@@ -1084,7 +1084,7 @@ class MainActivity : AppCompatActivity() {
             }
             status.text = "歌詞批次完成 新增 ${added.get()}、已有跳過 ${skipped.get()}、" +
                 "沒找到 ${failed.get()}" + (if (merged > 0) "、同名合併 $merged" else "") +
-                "，在 Download/${lyricsDir()} "
+                "，與歌曲同資料夾 "
         }
     }
 
@@ -1696,39 +1696,7 @@ matchScore(title, artist, candTitle, candArtist) >= if (prefOn("strict_match")) 
                 }
             }
         }
-        return runCatching {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val rel = "Download/${lyricsDir()}/"
-                contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.Downloads._ID),
-                    "${MediaStore.Downloads.DISPLAY_NAME} = ? AND " +
-                        "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
-                    arrayOf(name, "Download/${lyricsDir()}%"), null)?.use { c ->
-                    while (c.moveToNext()) runCatching {
-                        contentResolver.delete(ContentUris.withAppendedId(
-                            MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)),
-                            null, null)
-                    }
-                }
-                val uri = contentResolver.insert(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, name)
-                        put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
-                        put(MediaStore.Downloads.RELATIVE_PATH, rel)
-                    }) ?: return@runCatching null
-                contentResolver.openOutputStream(uri, "wt")?.use {
-                    it.write(text.toByteArray(Charsets.UTF_8))
-                } ?: return@runCatching null
-                "Download/${lyricsDir()}/$name"
-            } else {
-                val dir = File(android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS), lyricsDir())
-                dir.mkdirs()
-                val f = File(dir, name)
-                f.writeText(text)
-                f.absolutePath
-            }
-        }.getOrNull()
+        return null
     }
 
     private fun saveTags() {
